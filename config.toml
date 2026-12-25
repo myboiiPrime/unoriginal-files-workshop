@@ -1,0 +1,58 @@
+baseURL = "https://myboiiprime.github.io/unoriginal-files-workshop/"
+relativeURLs = false
+canonifyURLs = true
+defaultContentLanguage = "en"
+defaultContentLanguageInSubdir = false
+theme = "hugo-theme-learn"
+
+[outputs]
+  home = ["HTML", "RSS", "JSON"]
+
+[params]
+  themeVariant = "workshop"
+  editURL = ""
+  description = "Unoriginal Files — Serverless Secure File Vault Workshop (3 Security Pillars on AWS ap-south-1)"
+  author = "ducanh0560@gmail.com"
+  showVisitedLinks = true
+  disableBreadcrumb = false
+  disableNextPrev = false
+
+[Languages]
+  [Languages.en]
+    title = "Secure File Vault Workshop"
+    weight = 1
+    languageName = "English"
+
+    [[Languages.en.menu.shortcuts]]
+      name = "<i class='fab fa-github'></i> Source Code Repo"
+      identifier = "source-repo"
+      url = "https://github.com/myboiiPrime/unoriginal-files"
+      weight = 10
+
+    [[Languages.en.menu.shortcuts]]
+      name = "<i class='fas fa-shield-alt'></i> Live Vault App"
+      identifier = "live-vault"
+      url = "https://d33xeyhfe7hgdr.cloudfront.net"
+      weight = 20
+
+  [Languages.vi]
+    title = "Workshop Kho Lưu Trữ Bảo Mật"
+    weight = 2
+    languageName = "Tiếng Việt"
+
+    [[Languages.vi.menu.shortcuts]]
+      name = "<i class='fab fa-github'></i> Mã nguồn (GitHub)"
+      identifier = "source-repo-vi"
+      url = "https://github.com/myboiiPrime/unoriginal-files"
+      weight = 10
+
+    [[Languages.vi.menu.shortcuts]]
+      name = "<i class='fas fa-shield-alt'></i> Ứng dụng trực tiếp"
+      identifier = "live-vault-vi"
+      url = "https://d33xeyhfe7hgdr.cloudfront.net"
+      weight = 20
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true

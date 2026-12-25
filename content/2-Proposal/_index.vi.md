@@ -57,20 +57,20 @@ Các nhóm nhỏ và sinh viên thường cần lưu trữ, chia sẻ file nhạ
 
 ---
 
-## 4. Trách nhiệm các dịch vụ AWS
+## 4. Trách nhiệm & Lý do lựa chọn các dịch vụ AWS
 
-| Dịch vụ | Tài nguyên | Vai trò chính |
-| :--- | :--- | :--- |
-| **Amazon CloudFront** | `ERI1AL6LW71I5` | CDN HTTPS toàn cầu, OAC SigV4, 7 security headers |
-| **Amazon S3 (×3)** | `unoriginal-files-{frontend,vault,artifacts}-<ACCOUNT_ID>` | Giao diện tĩnh + `/s`, file người dùng mã hóa (xóa sau 8 ngày), ZIP Lambda có versioning |
-| **Amazon Cognito** | `ap-south-1_48i23mmz0` | Email/Password PKCE, Google IdP, client broker GitHub, cấp JWT |
-| **API Gateway HTTP API v2** | `pgcxlul9gh` (13 route) | JWT authorizer cho `/files*`, throttle (50/25), JSON access log |
-| **AWS Lambda (×2)** | `vault-api`, `github-oauth` | `nodejs24.x`, `arm64`, 256 MB, ký số & quyền tối thiểu |
-| **Amazon DynamoDB** | `unoriginal-files-vault` | `PAY_PER_REQUEST`, PITR, SSE, TTL `expiresAt`, `GSI1`, băm SHA-256 |
-| **AWS IAM** | 2 role riêng biệt | Trust `aws:SourceAccount`, không wildcard `*` |
-| **AWS Signer** | `unoriginal_files_lambda` | `AWSLambda-SHA384-ECDSA`, chế độ `Enforce` |
-| **SSM Parameter Store** | `/unoriginal-files/github/*` | Lưu GitHub `client_id` (`String`) & `client_secret` (`SecureString`) |
-| **CloudWatch & SNS** | 6 alarm → `unoriginal-files-security-alerts` | Log ẩn secret 14 ngày, cảnh báo email 4xx/5xx/error/throttle |
+| Dịch vụ | Tài nguyên | Vai trò chính | Lý do lựa chọn (so với phương án khác) |
+| :--- | :--- | :--- | :--- |
+| **Amazon CloudFront** | `ERI1AL6LW71I5` | CDN HTTPS toàn cầu, OAC SigV4, 7 security headers | Cung cấp HTTPS + security headers ở edge trước S3 riêng tư (an toàn hơn S3 static website chỉ hỗ trợ HTTP công khai). |
+| **Amazon S3 (×3)** | `unoriginal-files-{frontend,vault,artifacts}-<ACCOUNT_ID>` | Giao diện tĩnh + `/s`, file người dùng mã hóa (xóa sau 8 ngày), ZIP Lambda có versioning | Lưu trữ đối tượng bền vững, SSE-S3 (`AES256`) và lifecycle tự xóa 8 ngày (tránh chi phí KMS CMK và dung lượng tăng vô hạn). |
+| **Amazon Cognito** | `ap-south-1_48i23mmz0` | Email/Password PKCE, Google IdP, client broker GitHub, cấp JWT | Dịch vụ OAuth 2.0 / OIDC quản lý sẵn, miễn phí 10,000 MAU/tháng (an toàn hơn tự viết hệ thống mật khẩu/session). |
+| **API Gateway HTTP API v2** | `pgcxlul9gh` (13 route) | JWT authorizer cho `/files*`, throttle (50/25), JSON access log | Độ trễ thấp và rẻ hơn ~70% so với REST API nhưng vẫn có Cognito JWT authorizer và giới hạn tần suất (throttle). |
+| **AWS Lambda (×2)** | `vault-api`, `github-oauth` | `nodejs24.x`, `arm64`, 256 MB, ký số & quyền tối thiểu | Không tốn phí khi nhàn rỗi, tối ưu hiệu năng/chi phí trên kiến trúc Graviton `arm64` (so với EC2/ECS chạy liên tục). |
+| **Amazon DynamoDB** | `unoriginal-files-vault` | `PAY_PER_REQUEST`, PITR, SSE, TTL `expiresAt`, `GSI1`, băm SHA-256 | CSDL serverless phản hồi vài ms, tự dọn bản ghi bằng TTL và `$0` khi rảnh (so với RDS tính phí theo giờ). |
+| **AWS IAM** | 2 role riêng biệt | Trust `aws:SourceAccount`, không wildcard `*` | Cô lập phạm vi ảnh hưởng giữa `vault-api` và `github-oauth` (thay vì dùng chung một role quyền rộng). |
+| **AWS Signer** | `unoriginal_files_lambda` | `AWSLambda-SHA384-ECDSA`, chế độ `Enforce` | Dịch vụ miễn phí giúp kiểm tra toàn vẹn mật mã, chặn triển khai gói Lambda chưa ký hoặc bị chỉnh sửa. |
+| **SSM Parameter Store** | `/unoriginal-files/github/*` | Lưu GitHub `client_id` (`String`) & `client_secret` (`SecureString`) | Lưu bí mật mã hóa ở gói Standard hoàn toàn miễn phí (`$0.00/tháng` so với Secrets Manager `$0.40/secret/tháng`). |
+| **CloudWatch & SNS** | 6 alarm → `unoriginal-files-security-alerts` | Log ẩn secret 14 ngày, cảnh báo email 4xx/5xx/error/throttle | Giám sát gốc AWS trong Free Tier (5 GB log, 10 alarm, 1,000 email/tháng); SNS không mã hóa CMK để alarm gửi thông báo `$0`. |
 
 ---
 

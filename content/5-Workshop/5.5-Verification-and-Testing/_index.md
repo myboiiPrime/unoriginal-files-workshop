@@ -40,3 +40,47 @@ Expected results:
    - 1st download → succeeds (`200`, `attachment`).
    - 2nd download → blocked (`410 gone`).
 4. Click **Delete** → file is removed from S3 and DynamoDB, and the share link returns `404`.
+
+## 4. Observability: Logs, Metrics & Alerts
+
+Verify all three measurement pillars (**Log**, **Metric**, **Alert**) directly via AWS CLI (`ap-south-1`):
+
+### Logs (14-Day Retention, Secret-Redacted JSON)
+
+```powershell
+# Lambda execution logs (tokens, secrets, cookies, presigned URLs are automatically redacted)
+aws logs tail /aws/lambda/unoriginal-files-vault-api --since 15m --profile unoriginal-files --region ap-south-1
+aws logs tail /aws/lambda/unoriginal-files-github-oauth --since 15m --profile unoriginal-files --region ap-south-1
+
+# API Gateway HTTP API v2 JSON access logs
+aws logs tail /aws/apigateway/unoriginal-files-api --since 15m --profile unoriginal-files --region ap-south-1
+```
+
+### Metrics (API Gateway & Lambda)
+
+```powershell
+$start = (Get-Date).ToUniversalTime().AddHours(-1).ToString("yyyy-MM-ddTHH:mm:ssZ")
+$end   = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+# API Gateway request count, 4xx, and 5xx metrics
+aws cloudwatch get-metric-statistics --namespace AWS/ApiGateway --metric-name Count `
+  --dimensions Name=ApiId,Value=pgcxlul9gh Name=Stage,Value='$default' `
+  --start-time $start --end-time $end --period 300 --statistics Sum `
+  --profile unoriginal-files --region ap-south-1
+
+# Lambda invocations, duration, and error metrics
+aws cloudwatch get-metric-statistics --namespace AWS/Lambda --metric-name Errors `
+  --dimensions Name=FunctionName,Value=unoriginal-files-vault-api `
+  --start-time $start --end-time $end --period 300 --statistics Sum `
+  --profile unoriginal-files --region ap-south-1
+```
+
+### Alerts (6 CloudWatch Alarms → Amazon SNS)
+
+```powershell
+aws cloudwatch describe-alarms --alarm-name-prefix "unoriginal-files-" `
+  --query "MetricAlarms[].{Name:AlarmName,State:StateValue,Metric:MetricName,Threshold:Threshold}" `
+  --output table --profile unoriginal-files --region ap-south-1
+```
+
+All 6 alarms (`api-4xx-spike`, `api-5xx`, `vault-api-errors`, `vault-api-throttles`, `github-oauth-errors`, `github-oauth-throttles`) report **`OK`** and route notifications to the `unoriginal-files-security-alerts` SNS topic (see redacted email proof in [5.4 OAuth & SNS Alert Setup](/5-workshop/5.4-oauth-and-alerts/)).

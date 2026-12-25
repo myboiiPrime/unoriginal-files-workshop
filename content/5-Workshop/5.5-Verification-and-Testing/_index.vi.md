@@ -40,3 +40,47 @@ Kết quả mong đợi:
    - Lượt tải thứ 1 → thành công (`200`, `attachment`).
    - Lượt tải thứ 2 → bị chặn (`410 gone`).
 4. Nhấn **Delete** → file bị xóa khỏi S3 và DynamoDB, link chia sẻ trả `404`.
+
+## 4. Giám sát: Log, Metric & Alert
+
+Kiểm tra đầy đủ cả 3 thành phần đo lường (**Log**, **Metric**, **Alert**) bằng AWS CLI (`ap-south-1`):
+
+### Log (Lưu giữ 14 ngày, JSON tự động ẩn secret)
+
+```powershell
+# Log thực thi Lambda (token, secret, cookie, presigned URL được tự động che)
+aws logs tail /aws/lambda/unoriginal-files-vault-api --since 15m --profile unoriginal-files --region ap-south-1
+aws logs tail /aws/lambda/unoriginal-files-github-oauth --since 15m --profile unoriginal-files --region ap-south-1
+
+# JSON access log của API Gateway HTTP API v2
+aws logs tail /aws/apigateway/unoriginal-files-api --since 15m --profile unoriginal-files --region ap-south-1
+```
+
+### Metric (API Gateway & Lambda)
+
+```powershell
+$start = (Get-Date).ToUniversalTime().AddHours(-1).ToString("yyyy-MM-ddTHH:mm:ssZ")
+$end   = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+# Số lượng request API Gateway (Count, 4xx, 5xx)
+aws cloudwatch get-metric-statistics --namespace AWS/ApiGateway --metric-name Count `
+  --dimensions Name=ApiId,Value=pgcxlul9gh Name=Stage,Value='$default' `
+  --start-time $start --end-time $end --period 300 --statistics Sum `
+  --profile unoriginal-files --region ap-south-1
+
+# Chỉ số lỗi (Errors), thời gian chạy (Duration) và lượt gọi của Lambda
+aws cloudwatch get-metric-statistics --namespace AWS/Lambda --metric-name Errors `
+  --dimensions Name=FunctionName,Value=unoriginal-files-vault-api `
+  --start-time $start --end-time $end --period 300 --statistics Sum `
+  --profile unoriginal-files --region ap-south-1
+```
+
+### Alert (6 CloudWatch Alarms → Amazon SNS)
+
+```powershell
+aws cloudwatch describe-alarms --alarm-name-prefix "unoriginal-files-" `
+  --query "MetricAlarms[].{Name:AlarmName,State:StateValue,Metric:MetricName,Threshold:Threshold}" `
+  --output table --profile unoriginal-files --region ap-south-1
+```
+
+Cả 6 cảnh báo (`api-4xx-spike`, `api-5xx`, `vault-api-errors`, `vault-api-throttles`, `github-oauth-errors`, `github-oauth-throttles`) đều ở trạng thái **`OK`** và gửi thông báo tới SNS topic `unoriginal-files-security-alerts` (xem ảnh minh chứng email đã che thông tin nhạy cảm tại [5.4 Cấu hình OAuth & Cảnh báo SNS](/vi/5-workshop/5.4-oauth-and-alerts/)).

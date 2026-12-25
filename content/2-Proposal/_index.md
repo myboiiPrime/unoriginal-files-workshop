@@ -57,20 +57,20 @@ Small teams and students often share sensitive files using insecure ad-hoc links
 
 ---
 
-## 4. AWS Service Responsibilities
+## 4. AWS Service Responsibilities & Selection Rationale
 
-| Service | Resource / Name | Responsibility |
-| :--- | :--- | :--- |
-| **Amazon CloudFront** | `ERI1AL6LW71I5` | Global HTTPS CDN, OAC SigV4, 7 strict security headers |
-| **Amazon S3 (×3)** | `unoriginal-files-{frontend,vault,artifacts}-<ACCOUNT_ID>` | Private UI + `/s`, encrypted user files (8d expiry), versioned Lambda ZIPs |
-| **Amazon Cognito** | `ap-south-1_48i23mmz0` | Email/Password PKCE, Google IdP, GitHub broker client, JWT issuer |
-| **API Gateway HTTP API v2** | `pgcxlul9gh` (13 routes) | JWT authorizer on `/files*`, throttling (50/25), JSON access logs |
-| **AWS Lambda (×2)** | `vault-api`, `github-oauth` | `nodejs24.x`, `arm64`, 256 MB, signed & least-privilege |
-| **Amazon DynamoDB** | `unoriginal-files-vault` | `PAY_PER_REQUEST`, PITR, SSE, TTL `expiresAt`, `GSI1`, SHA-256 hashes |
-| **AWS IAM** | 2 dedicated roles | `aws:SourceAccount` trust, zero `*` wildcards |
-| **AWS Signer** | `unoriginal_files_lambda` | `AWSLambda-SHA384-ECDSA`, `Enforce` mode |
-| **SSM Parameter Store** | `/unoriginal-files/github/*` | GitHub `client_id` (`String`) & `client_secret` (`SecureString`) |
-| **CloudWatch & SNS** | 6 alarms → `unoriginal-files-security-alerts` | 14d redacted logs, 4xx/5xx/error/throttle email alerts |
+| Service | Resource / Name | Responsibility | Why Chosen (vs. Alternative) |
+| :--- | :--- | :--- | :--- |
+| **Amazon CloudFront** | `ERI1AL6LW71I5` | Global HTTPS CDN, OAC SigV4, 7 strict security headers | Native HTTPS + edge security headers over a private S3 bucket (avoids insecure HTTP-only public S3 static website hosting). |
+| **Amazon S3 (×3)** | `unoriginal-files-{frontend,vault,artifacts}-<ACCOUNT_ID>` | Private UI + `/s`, encrypted user files (8d expiry), versioned Lambda ZIPs | Durable, serverless object storage with SSE-S3 (`AES256`) and 8-day lifecycle expiry (avoids paid KMS CMKs and unbounded storage costs). |
+| **Amazon Cognito** | `ap-south-1_48i23mmz0` | Email/Password PKCE, Google IdP, GitHub broker client, JWT issuer | Managed OAuth 2.0 / OIDC with 10,000 free MAUs/mo (safer and lower maintenance than rolling custom password/session auth). |
+| **API Gateway HTTP API v2** | `pgcxlul9gh` (13 routes) | JWT authorizer on `/files*`, throttling (50/25), JSON access logs | Lower latency and ~70% cheaper than REST API while still supporting native Cognito JWT authorization and throttling. |
+| **AWS Lambda (×2)** | `vault-api`, `github-oauth` | `nodejs24.x`, `arm64`, 256 MB, signed & least-privilege | `$0` idle compute and better price-performance on Graviton `arm64` (vs. always-on EC2 or ECS Fargate tasks). |
+| **Amazon DynamoDB** | `unoriginal-files-vault` | `PAY_PER_REQUEST`, PITR, SSE, TTL `expiresAt`, `GSI1`, SHA-256 hashes | Single-digit ms serverless metadata store with built-in TTL cleanup and zero idle charge (vs. hourly-billed Amazon RDS). |
+| **AWS IAM** | 2 dedicated roles | `aws:SourceAccount` trust, zero `*` wildcards | Enforces blast-radius isolation between `vault-api` and `github-oauth` (vs. sharing one broad execution role). |
+| **AWS Signer** | `unoriginal_files_lambda` | `AWSLambda-SHA384-ECDSA`, `Enforce` mode | Free cryptographic integrity check blocking unsigned or tampered Lambda ZIPs before deployment. |
+| **SSM Parameter Store** | `/unoriginal-files/github/*` | GitHub `client_id` (`String`) & `client_secret` (`SecureString`) | Standard-tier encrypted secret storage at `$0.00/mo` (vs. Secrets Manager at `$0.40/secret/mo`). |
+| **CloudWatch & SNS** | 6 alarms → `unoriginal-files-security-alerts` | 14d redacted logs, 4xx/5xx/error/throttle email alerts | Native observability within Free Tier (5 GB logs, 10 alarms, 1,000 emails/mo); unencrypted SNS allows alarms to publish without a paid CMK. |
 
 ---
 

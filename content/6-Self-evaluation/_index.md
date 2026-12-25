@@ -1,6 +1,6 @@
 ---
 title: "Self-Evaluation"
-date: 2026-12-26
+date: 2026-12-25
 weight: 6
 chapter: true
 pre: "<b>6. </b>"

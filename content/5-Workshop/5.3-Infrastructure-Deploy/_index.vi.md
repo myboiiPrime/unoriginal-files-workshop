@@ -1,6 +1,6 @@
 ---
 title: "Triển khai hạ tầng Terraform"
-date: 2026-12-26
+date: 2026-12-25
 weight: 3
 pre: "<b>5.3 </b>"
 ---

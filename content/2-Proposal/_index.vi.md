@@ -1,6 +1,6 @@
 ---
 title: "Đề xuất dự án (Proposal)"
-date: 2026-12-26
+date: 2026-12-25
 weight: 2
 chapter: true
 pre: "<b>2. </b>"

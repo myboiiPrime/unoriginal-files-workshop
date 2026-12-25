@@ -4,6 +4,7 @@ canonifyURLs = true
 defaultContentLanguage = "en"
 defaultContentLanguageInSubdir = false
 theme = "hugo-theme-learn"
+buildFuture = true
 
 [outputs]
   home = ["HTML", "RSS", "JSON"]

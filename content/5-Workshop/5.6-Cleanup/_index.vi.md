@@ -1,6 +1,6 @@
 ---
 title: "Dọn dẹp tài nguyên"
-date: 2026-12-26
+date: 2026-12-25
 weight: 6
 pre: "<b>5.6 </b>"
 ---

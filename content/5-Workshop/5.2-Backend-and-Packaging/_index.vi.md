@@ -1,6 +1,6 @@
 ---
 title: "Backend & Bảo mật gói triển khai"
-date: 2026-12-26
+date: 2026-12-25
 weight: 2
 pre: "<b>5.2 </b>"
 ---

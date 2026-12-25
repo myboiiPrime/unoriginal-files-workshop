@@ -1,6 +1,6 @@
 ---
 title: "Kiểm thử & Xác minh bảo mật"
-date: 2026-12-26
+date: 2026-12-25
 weight: 5
 pre: "<b>5.5 </b>"
 ---

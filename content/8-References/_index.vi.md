@@ -1,6 +1,6 @@
 ---
 title: "Tài liệu tham khảo"
-date: 2026-12-26
+date: 2026-12-25
 weight: 8
 chapter: true
 pre: "<b>8. </b>"
